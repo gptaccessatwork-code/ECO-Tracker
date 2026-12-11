@@ -238,6 +238,23 @@ Notes:
 - the email opens as a draft window using Outlook instead of sending immediately
 - preview mode does not mark the reminder as sent in `.eco_reminder_state.json`
 
+## Standalone full ECO refresh
+
+`full_eco_refresh.py` checks every row with a valid ECO number, including released rows. The scheduled refresh continues to skip previously released rows.
+
+```powershell
+py .\full_eco_refresh.py preview `
+  --workbook '..\..\AMAT SGP ECO Tracker.xlsx' `
+  --report '.\eco-refresh-preview.xlsx' `
+  --checkpoint '.\eco-refresh.sqlite3'
+```
+
+Preview captures the tracker values at the start of the run. It uses the sheet containing `Table1` by default, or a sheet selected with `--sheet`. Rerun the same command to resume. The checkpoint reuses completed results for every occurrence of each ECO. `--retry-failed` reattempts failed lookups. Use new report and checkpoint names for a fresh tracker snapshot.
+
+Keep the generated report and checkpoint together. The **Comparison** sheet shows existing and proposed dates, calendar-day and weekday deltas, and rows that need review. Distinct transition timestamps for the same milestone are flagged as ambiguous. Failed and ambiguous ECOs have no proposed writes. For a partial result, the available date can be used after the existing dates are checked for chronology. Missing dates and their deltas are retained.
+
+For an approved apply, close the tracker and read the original preview without saving changes to it. Use the same three paths with `apply` in place of `preview`. Apply checks that the preview is unchanged and that each proposed row still matches its saved System Number, ECO Number, spec award date, milestone dates, and delta values. If any proposed row has changed, create a fresh preview. Apply makes a timestamped backup before atomically replacing the workbook with only the planned cells updated.
+
 ## CRF support in `agile_eco_dates.py`
 
 The same script can now also update the CRF tracker workbook without changing the ECO path.

@@ -27244,3 +27244,149 @@ AttributeError: Outlook.Application.CreateItem
 [2026-10-20 06:00:11] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
 [2026-10-20 06:02:00] Email bridge completed job 20261020-054500-ECO: items=146; failed lookups=9
 [2026-10-20 06:02:01] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-10-21 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-10-21 06:01:58] Email bridge completed job 20261021-054500-ECO: items=176; failed lookups=8
+[2026-10-21 06:01:58] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-10-22 06:00:09] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-10-22 06:01:24] Email bridge completed job 20261022-054500-ECO: items=147; failed lookups=17
+[2026-10-22 06:01:24] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-10-23 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-10-23 06:01:10] Email bridge completed job 20261023-054501-ECO: items=104; failed lookups=10
+[2026-10-23 06:01:10] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-10-24 06:00:11] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-10-24 06:01:04] Email bridge completed job 20261024-054500-ECO: items=114; failed lookups=11
+[2026-10-24 06:01:04] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-10-25 06:00:09] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-10-25 06:01:05] Email bridge completed job 20261025-054500-ECO: items=102; failed lookups=11
+[2026-10-25 06:01:05] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-10-26 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-10-26 06:01:06] Email bridge completed job 20261026-054500-ECO: items=180; failed lookups=11
+[2026-10-26 06:01:06] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-10-27 06:00:12] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-10-27 06:02:20] Email bridge completed job 20261027-054500-ECO: items=202; failed lookups=23
+[2026-10-27 06:02:20] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-10-28 06:00:11] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-10-28 06:01:43] Email bridge completed job 20261028-054501-ECO: items=189; failed lookups=17
+[2026-10-28 06:01:43] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-10-29 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-10-29 06:01:17] Email bridge completed job 20261029-054500-ECO: items=118; failed lookups=10
+[2026-10-29 06:01:18] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-10-30 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-10-30 06:00:57] Email bridge completed job 20261030-054500-ECO: items=102; failed lookups=4
+[2026-10-30 06:00:57] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-10-31 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-10-31 06:01:39] Email bridge completed job 20261031-054500-ECO: items=82; failed lookups=5
+[2026-10-31 06:01:39] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-01 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-01 06:00:48] Email bridge completed job 20261101-054459-ECO: items=68; failed lookups=5
+[2026-11-01 06:00:49] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-02 06:00:11] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-02 06:01:30] Email bridge completed job 20261102-054500-ECO: items=85; failed lookups=5
+[2026-11-02 06:01:30] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-03 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-03 06:02:09] Email bridge completed job 20261103-054501-ECO: items=110; failed lookups=0
+[2026-11-03 06:02:09] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-04 06:00:08] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-04 06:03:47] Email bridge completed job 20261104-054500-ECO: items=105; failed lookups=13
+[2026-11-04 06:03:47] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-05 06:00:11] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-05 06:01:04] Email bridge completed job 20261105-054500-ECO: items=112; failed lookups=1
+[2026-11-05 06:01:04] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-06 06:00:09] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-06 06:00:39] Email bridge completed job 20261106-054500-ECO: items=106; failed lookups=0
+[2026-11-06 06:00:40] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-10 08:47:01] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-11 06:00:11] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-11 06:01:13] Email bridge completed job 20261111-054500-ECO: items=165; failed lookups=0
+[2026-11-11 06:01:13] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-12 06:00:11] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-12 06:01:10] Email bridge completed job 20261112-054500-ECO: items=98; failed lookups=18
+[2026-11-12 06:01:10] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-13 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-13 06:05:10] Email bridge finished: processed jobs=0; failed jobs=0
+[2026-11-14 06:00:09] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-14 06:00:38] Email bridge completed job 20261114-054459-ECO: items=105; failed lookups=53
+[2026-11-14 06:00:39] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-15 06:00:15] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-15 06:00:33] Email bridge completed job 20261115-054500-ECO: items=117; failed lookups=53
+[2026-11-15 06:00:34] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-16 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-16 06:00:39] Email bridge completed job 20261116-054500-ECO: items=117; failed lookups=53
+[2026-11-16 06:00:39] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-17 06:00:13] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-17 06:01:22] Email bridge completed job 20261117-054459-ECO: items=153; failed lookups=5
+[2026-11-17 06:01:22] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-18 06:00:13] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-18 06:01:11] Email bridge completed job 20261118-054500-ECO: items=115; failed lookups=1
+[2026-11-18 06:01:11] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-19 06:00:14] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-19 06:00:39] Email bridge completed job 20261119-054459-ECO: items=83; failed lookups=1
+[2026-11-19 06:00:39] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-20 06:00:08] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-20 06:00:36] Email bridge completed job 20261120-054500-ECO: items=74; failed lookups=1
+[2026-11-20 06:00:36] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-21 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-21 06:00:49] Email bridge completed job 20261121-054500-ECO: items=74; failed lookups=1
+[2026-11-21 06:00:49] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-22 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-22 06:00:59] Email bridge completed job 20261122-054500-ECO: items=74; failed lookups=1
+[2026-11-22 06:00:59] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-23 06:00:11] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-23 06:01:00] Email bridge completed job 20261123-054500-ECO: items=130; failed lookups=1
+[2026-11-23 06:01:01] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-24 06:00:13] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-24 06:01:16] Email bridge completed job 20261124-054500-ECO: items=147; failed lookups=4
+[2026-11-24 06:01:16] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-25 06:00:13] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-25 06:01:55] Email bridge completed job 20261125-054500-ECO: items=124; failed lookups=8
+[2026-11-25 06:01:55] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-26 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-26 06:01:24] Email bridge completed job 20261126-054500-ECO: items=129; failed lookups=8
+[2026-11-26 06:01:24] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-27 06:00:12] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-27 06:01:23] Email bridge completed job 20261127-054500-ECO: items=107; failed lookups=1
+[2026-11-27 06:01:23] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-28 06:00:12] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-28 06:01:42] Email bridge completed job 20261128-054500-ECO: items=154; failed lookups=14
+[2026-11-28 06:01:42] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-29 06:00:11] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-29 06:01:49] Email bridge completed job 20261129-054500-ECO: items=154; failed lookups=14
+[2026-11-29 06:01:49] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-11-30 06:00:13] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-11-30 06:01:41] Email bridge completed job 20261130-054459-ECO: items=236; failed lookups=14
+[2026-11-30 06:01:41] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-12-01 06:00:11] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-12-01 06:03:23] Email bridge completed job 20261201-054500-ECO: items=255; failed lookups=39
+[2026-12-01 06:03:23] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-12-02 06:00:13] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-12-02 06:02:07] Email bridge completed job 20261202-054459-ECO: items=236; failed lookups=24
+[2026-12-02 06:02:07] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-12-03 06:00:11] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-12-03 06:01:38] Email bridge completed job 20261203-054500-ECO: items=136; failed lookups=34
+[2026-12-03 06:01:38] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-12-04 06:00:12] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-12-04 06:01:07] Email bridge completed job 20261204-054459-ECO: items=104; failed lookups=13
+[2026-12-04 06:01:08] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-12-05 06:00:12] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-12-05 06:01:01] Email bridge completed job 20261205-054500-ECO: items=104; failed lookups=12
+[2026-12-05 06:01:01] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-12-06 06:00:12] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-12-06 06:00:49] Email bridge completed job 20261206-054500-ECO: items=80; failed lookups=12
+[2026-12-06 06:00:49] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-12-07 06:00:13] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-12-07 06:01:04] Email bridge completed job 20261207-054500-ECO: items=131; failed lookups=12
+[2026-12-07 06:01:04] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-12-08 06:00:10] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-12-08 06:05:10] Email bridge finished: processed jobs=0; failed jobs=0
+[2026-12-09 06:00:12] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-12-09 06:01:58] Email bridge completed job 20261209-054500-ECO: items=177; failed lookups=35
+[2026-12-09 06:01:58] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-12-10 06:00:12] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-12-10 06:01:56] Email bridge completed job 20261210-054500-ECO: items=171; failed lookups=40
+[2026-12-10 06:01:56] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-12-11 06:00:14] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-12-11 06:01:34] Email bridge completed job 20261211-054500-ECO: items=124; failed lookups=20
+[2026-12-11 06:01:34] Email bridge finished: processed jobs=1; failed jobs=0
+[2026-12-11 09:04:17] Email bridge is waiting up to 300 seconds for an AGILE-JOB email; Classic Outlook may open while it synchronizes.
+[2026-12-11 09:05:26] Email bridge completed job 20261211-090306-ECO: items=106; failed lookups=20
+[2026-12-11 09:05:26] Email bridge finished: processed jobs=1; failed jobs=0

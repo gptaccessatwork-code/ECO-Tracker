@@ -3,12 +3,14 @@ from __future__ import annotations
 import sys
 import types
 import unittest
+from datetime import date
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
 from lxml import etree
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -122,6 +124,90 @@ class SelfTestTests(unittest.TestCase):
 
 
 class AgileDateExtractionTests(unittest.TestCase):
+    def test_timestamp_formats_convert_to_singapore(self) -> None:
+        for raw, expected in (
+            ("2026-06-16T13:01:10.000Z", "2026-06-16T21:01:10+08:00"),
+            ("2026-06-17T13:28:17Z", "2026-06-17T21:28:17+08:00"),
+            ("2026-06-16T06:01:10-07:00", "2026-06-16T21:01:10+08:00"),
+            ("2026-06-16T21:01:10+0800", "2026-06-16T21:01:10+08:00"),
+            ("2026-06-16T13:01:10 UTC", "2026-06-16T21:01:10+08:00"),
+            ("16 Jun 2026 06:01:10 AM PDT", "2026-06-16T21:01:10+08:00"),
+            ("07 Dec 2026 08:00:00 AM PST", "2026-12-08T00:00:00+08:00"),
+            ("2026-11-01T01:30:00 PDT", "2026-11-01T16:30:00+08:00"),
+            ("2026-11-01T01:30:00 PST", "2026-11-01T17:30:00+08:00"),
+            ("6/16/2026 06:01:10 AM", "2026-06-16T21:01:10+08:00"),
+            ("12/7/2026 08:00:00 AM", "2026-12-08T00:00:00+08:00"),
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(subject.convert_agile_time_to_singapore(raw).isoformat(), expected)
+
+        self.assertIsNone(subject.convert_agile_time_to_singapore("invalid"))
+
+    def test_history_matches_the_destination_of_status_changes(self) -> None:
+        rows = [
+            make_row(
+                action="Change Status", status="Released", nextstatus="Implemented",
+                localclienttime="2026-06-18T06:00:00Z",
+            ),
+            make_row(
+                action="Change Status", status="Submitted", nextstatus="CCB",
+                localclienttime="2026-06-16T23:45:29Z",
+            ),
+            make_row(
+                action="Change Status", status="Pending", nextstatus="45597SUBMITTEDSubmitted",
+                localclienttime="2026-06-16T06:01:10-07:00",
+            ),
+            make_row(
+                action="Change Status", details="Austin Change Orders.CCB=>Austin Change Orders.Released",
+                localclienttime="2026-06-17T13:28:17Z",
+            ),
+            make_row(action="Approve", nextstatus="Released", localclienttime="2026-06-01T00:00:00Z"),
+            make_row(action="Change Status", nextstatus="Unreleased", localclienttime="2026-06-01T00:00:00Z"),
+            make_row(action="Change Status", nextstatus="Released", localclienttime="invalid"),
+            make_row(action="Change Status", nextstatus="Released", localclienttime="2026-06-20T00:00:00Z"),
+            make_row(action="Change Status", nextstatus="Released", localclienttime="2026-06-17T15:00:00+01:00"),
+        ]
+        milestones = subject.extract_milestone_times(rows, "History")
+        self.assertEqual(
+            {name: timestamp.isoformat() for name, timestamp in milestones.items()},
+            {
+                "submitted": "2026-06-16T21:01:10+08:00",
+                "ccb": "2026-06-17T07:45:29+08:00",
+                "released": "2026-06-17T21:28:17+08:00",
+                "implemented": "2026-06-18T14:00:00+08:00",
+            },
+        )
+
+    def test_workflow_uses_status_exits_and_excludes_approval_rows(self) -> None:
+        rows = [
+            make_row(workflowstatus="Implemented", localclienttime="2026-06-19T00:00:00Z"),
+            make_row(workflowstatus="Released", localclienttime="2026-06-18T06:00:00Z"),
+            make_row(workflowstatus="CCB", action="Approved", localclienttime="2026-06-16T01:00:00Z"),
+            make_row(workflowstatus="CCB", reviewer="Reviewer", localclienttime="2026-06-16T02:00:00Z"),
+            make_row(
+                workflowstatus="45600CCBCCB", action="Change Status",
+                statuschangedby="Operator", localclienttime="2026-06-17T13:28:17Z",
+            ),
+            make_row(workflowstatus="Submitted", localclienttime="2026-06-16T23:45:29Z"),
+            make_row(workflowstatus="Pending", localclienttime="2026-06-16T13:01:10Z"),
+            make_row(workflowstatus="Pending"),
+        ]
+        milestones = subject.extract_milestone_times(rows, "Workflow")
+        self.assertEqual(
+            {name: timestamp.isoformat() for name, timestamp in milestones.items()},
+            {
+                "submitted": "2026-06-16T21:01:10+08:00",
+                "ccb": "2026-06-17T07:45:29+08:00",
+                "released": "2026-06-17T21:28:17+08:00",
+                "implemented": "2026-06-18T14:00:00+08:00",
+            },
+        )
+        self.assertEqual(subject.extract_milestone_times(rows[:1] + rows[2:4], "Workflow"), {})
+        result = subject.fetch_eco_dates(
+            FakeAgileClient({"42": rows}), "TEST-ECO", ["ECO"], ["42"], False
+        )
+        self.assertEqual((result.submitted_date, result.released_date), ("16 Jun 2026", "17 Jun 2026"))
+
     def test_cover_page_date_released_is_recognized(self) -> None:
         submitted, released = subject.extract_status_dates(
             [
@@ -180,7 +266,7 @@ class AgileDateExtractionTests(unittest.TestCase):
             inspect=False,
         )
 
-        self.assertEqual(result.submitted_date, "28 Jul 2026")
+        self.assertEqual(result.submitted_date, "27 Jul 2026")
         self.assertEqual(result.released_date, "29 Jul 2026")
         self.assertEqual(result.table_identifier, "History, Cover Page")
         self.assertEqual(
@@ -242,7 +328,7 @@ class EmailBridgeTests(unittest.TestCase):
             {
                 "History": [
                     make_row(
-                        status="45597SUBMITTEDSubmitted",
+                        nextstatus="45597SUBMITTEDSubmitted",
                         action="65CHANGE_STATUSChange Status",
                         localclienttime="2026-07-27T13:02:02.000Z",
                     )
@@ -291,8 +377,8 @@ class EmailBridgeTests(unittest.TestCase):
 
         self.assertEqual(result["eventType"], "agile.lookup.result")
         self.assertEqual(len(fake_client.calls), 1)
-        self.assertEqual(result["items"][0]["submittedDate"], "2026-07-28")
-        self.assertEqual(result["items"][1]["submittedDate"], "2026-07-28")
+        self.assertEqual(result["items"][0]["submittedDate"], "2026-07-27")
+        self.assertEqual(result["items"][1]["submittedDate"], "2026-07-27")
         self.assertEqual(result["items"][2]["lookupStatus"], "not-applicable")
         self.assertEqual(result["items"][3]["lookupStatus"], "blank")
 
@@ -322,6 +408,103 @@ class EmailBridgeTests(unittest.TestCase):
         self.assertFalse(result["items"][0]["lookupSucceeded"])
         self.assertEqual(result["items"][0]["lookupStatus"], "failed")
         self.assertTrue(result["items"][0]["lookupError"])
+
+    def test_crf_bridge_returns_corrected_dates_with_the_existing_contract(self) -> None:
+        fake_client = FakeAgileClient(
+            {
+                "Workflow": [
+                    make_row(workflowstatus="Pending", localclienttime="2026-06-16T13:01:10Z"),
+                    make_row(workflowstatus="CCB", localclienttime="2026-06-17T13:28:17Z"),
+                ],
+            }
+        )
+        result = subject.build_bridge_result(
+            {
+                "schemaVersion": "1.0",
+                "eventType": "agile.lookup.request",
+                "jobId": "crf-job",
+                "trackerType": "CRF",
+                "items": [
+                    {"recordType": "CRF", "recordId": "crf-2", "trackingNumber": "1392045"}
+                ],
+            },
+            class_identifiers=["ECO"],
+            table_identifiers=["History"],
+            crf_class_identifiers=["CRF"],
+            crf_table_identifiers=["Workflow"],
+            client_factory=lambda: fake_client,
+        )
+        self.assertEqual(fake_client.calls, [("CRF", "Workflow")])
+        self.assertEqual(result["schemaVersion"], "1.0")
+        self.assertEqual(result["trackerType"], "CRF")
+        item = result["items"][0]
+        self.assertEqual(item["lookupStatus"], "completed")
+        self.assertEqual(item["submittedDate"], "2026-06-16")
+        self.assertEqual(item["releasedDate"], "2026-06-17")
+
+
+class WorkbookRefreshTests(unittest.TestCase):
+    def test_refresh_corrects_pending_rows_and_skips_released_rows(self) -> None:
+        fake_client = FakeAgileClient(
+            {
+                "History": [
+                    make_row(
+                        action="Change Status", nextstatus="Submitted",
+                        localclienttime="2026-06-16T13:01:10Z",
+                    ),
+                    make_row(
+                        action="Change Status", nextstatus="Released",
+                        localclienttime="2026-06-17T13:28:17Z",
+                    ),
+                ],
+            }
+        )
+        workbook = Workbook()
+        try:
+            sheet = workbook.active
+            sheet.append(["System Number", "Spec Award Date", "ECO Number"])
+            sheet.append(["SYS-1", date(2026, 6, 15), "CA123"])
+            sheet.append(
+                ["SYS-2", date(2026, 6, 15), "CA456", date(2026, 6, 17), 2, 2,
+                 date(2026, 6, 18), 3, 3, "Existing remark"]
+            )
+
+            with BytesIO() as saved:
+                with (
+                    patch.object(subject.Path, "exists", return_value=True),
+                    patch.object(subject, "load_workbook", return_value=workbook),
+                    patch.object(subject, "wait_for_workbook_ready"),
+                    patch.object(subject, "save_workbook_with_retry", side_effect=lambda book, *_: book.save(saved)),
+                    patch.object(subject, "load_reminder_state", return_value={}),
+                    patch.object(subject, "create_agile_client_from_file", return_value=fake_client),
+                    patch.object(subject, "log_event"),
+                    patch.object(subject, "send_reminder_email") as send_reminder,
+                ):
+                    updated = subject.update_workbook_dates(
+                        workbook_file="Tracker.xlsx", worksheet_name=None, spec_award_column="B",
+                        eco_column="C", submitted_column="D", submitted_delta_column="E",
+                        submitted_delta_excl_weekend_column="F", released_column="G",
+                        released_delta_column="H", released_delta_excl_weekend_column="I",
+                        start_row=2, class_identifiers=["ECO"], table_identifiers=["History"],
+                        reminder_to="", reminder_cc="", reminder_bcc="", preview_reminder=False,
+                    )
+                    send_reminder.assert_not_called()
+
+                result = load_workbook(saved)
+            try:
+                self.assertEqual(updated, 1)
+                self.assertEqual(fake_client.calls, [("ECO", "History")])
+                sheet = result.active
+                self.assertEqual(sheet["D2"].value.date(), date(2026, 6, 16))
+                self.assertEqual(sheet["G2"].value.date(), date(2026, 6, 17))
+                self.assertEqual([sheet[f"{col}2"].value for col in "EFHI"], [1, 1, 2, 2])
+                self.assertEqual(sheet["D3"].value.date(), date(2026, 6, 17))
+                self.assertEqual(sheet["G3"].value.date(), date(2026, 6, 18))
+                self.assertEqual([sheet[f"{col}3"].value for col in "EFHIJ"], [2, 2, 3, 3, "Existing remark"])
+            finally:
+                result.close()
+        finally:
+            workbook.close()
 
 
 class ConditionalFormattingTests(unittest.TestCase):

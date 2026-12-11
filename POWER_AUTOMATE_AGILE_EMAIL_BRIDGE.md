@@ -274,6 +274,43 @@ Disable both new flows, restore the previous Task Scheduler arguments that pass
 `--workbook-file`, and run the old ECO mode once. Do not enable both ECO writers
 concurrently.
 
+## One-time historical ECO correction in SharePoint
+
+Use the independent [historical correction Office Script](power_automate/historical_eco_correction_office_script.ts) with the [checkpoint exporter](export_eco_sharepoint_plan.py). For the 10 December 2026 preview, the approved plan file is `refresh_preview/spec-award-2026-12-10-sharepoint.json`. It contains 1,941 ECO/System Number pairs and 7,822 proposed cell changes. The original preview and checkpoint remain the sources for the export. Keep all three artifacts in a restricted working location.
+
+### Prepare and rehearse
+
+1. To export from a completed preview, run the command below. Use a new output filename for a new export. For the existing plan, use the prepared JSON file. Its SHA-256 is `32FD5E4DA4B33598DE6BA2A8724DBFD869B98D6AD9FDBDA7EF49F8A2B2A98037`. Verify the file with `Get-FileHash -Algorithm SHA256 -LiteralPath <plan-file>` before uploading it.
+
+   ```powershell
+   py .\export_eco_sharepoint_plan.py `
+     --checkpoint .\refresh_preview\spec-award-2026-12-10.sqlite3 `
+     --report .\refresh_preview\spec-award-2026-12-10.xlsx `
+     --output .\refresh_preview\spec-award-2026-12-10-sharepoint.json
+   ```
+
+2. Identify the live workbook from the scheduled import flow's **File** setting. Make a SharePoint copy with a distinct name such as `AMAT SGP ECO Tracker - historical test.xlsx`. Use a copy that still matches the preview. Confirm it has `Table1` on `Sheet1` and uses Excel's 1900 date system, which is the setting on the workbook used for the preview. In Excel Desktop, check **File > Options > Advanced > When calculating this workbook** and ensure **Use 1904 date system** is cleared. The script preserves the target cells' number formats and checks that date targets still have a date format.
+3. In Excel for the web, save the TypeScript as a new Office Script named **Historical ECO Correction**. Create a separate, manually triggered Power Automate flow for the rehearsal. Add **SharePoint > Get file content** and point it at the JSON file in the restricted library. Name the step `Get plan JSON`. Add Excel Online (Business) **Run script** or **Run script from SharePoint library**, depending on where the script is saved. Set **Location**, **Document Library**, and **File** to the test copy. Set **Retry policy** to **None** on this one-time Run script action. Run one invocation at a time.
+4. Pass the decoded file content as `payloadJson`. When the **Get file content** output contains a base64 `$content` member, use the expression below. Set `expectedWorkbookName` to the exact file name including `.xlsx`. Expose `mode` and `batchNumber` as manual trigger inputs or set them in the Run script action for each invocation. The action output's `result` contains the reconciliation summary.
+
+   ```text
+   base64ToString(body('Get_plan_JSON')?['$content'])
+   ```
+
+5. Run **Validate** with `batchNumber = 0`. Expect `status = validated`, `matchedRows = 1941`, `plannedCells = 7822`, `batchCount = 10`, and `issueCount = 0`. To exercise the stop condition on the test copy, change a planned record's date or delta after validating, then try **Apply**. Expect `blocked` and no changed cells. Restore the test copy or revert the test edit before rehearsing the full run.
+6. On the test copy, run **Apply** with batches **1 through 10**, in order. Proceed only when the result is `applied` with zero issues. Leave at least five seconds between calls. After the last batch, run **Validate** with `batchNumber = 10`. Expect `verifiedAppliedRows = 1941`, `verifiedAppliedCells = 7822`, and zero issues. Check **CA89818HB / 710347-XG3T-GPLL** for Submitted **16 Jun 2026**, Released **17 Jun 2026**, and **1** and **2** days in the corresponding turnaround columns. Keep the reconciliation summaries and record the longest observed runtime.
+
+Microsoft documents a **120-second** synchronous Power Automate timeout, **30,000,000 bytes** for Run script parameters, **5 MB** per Excel request or response, and **three Run script calls per ten seconds**. The exported JSON is 552,568 bytes. Apply handles at most 200 records per invocation and groups adjacent approved cells into single-column writes while checking the whole plan before and after each batch. If the test copy approaches the timeout, export again with a smaller `--batch-rows` value and repeat the rehearsal before using that plan in production. Each invocation still validates the full plan, so a slow validation run needs investigation before proceeding. [Office Scripts platform limits](https://learn.microsoft.com/en-us/office/dev/scripts/testing/platform-limits) · [Excel Online connector limits](https://learn.microsoft.com/en-us/connectors/excelonlinebusiness/)
+
+### Production maintenance window
+
+1. **Identify the writers.** Confirm that the production flow's **File** setting points to the intended live workbook. Agree on a window with the tracker owner and have workbook editors close their Excel web and desktop sessions. Pause the Spec Award intake flow and any other flow or legacy local task that writes to this workbook.
+2. **Stop new lookup jobs and drain the queue.** Turn off **Agile Tracker - Create Lookup Jobs** first. Identify outstanding `AGILE-JOB |` and `AGILE-RESULT |` messages by job ID, including requests the local bridge has processed but the import flow has yet to apply. Let the intended jobs finish while the importer is still on, and confirm their IDs in the import run history or the workbook's `_AgileAutomationLog`. If a job should be discarded, retain its messages for audit outside the trigger or polling folders and record that its ECOs need a fresh export. Then suspend the local scheduled bridge and turn off **Agile Tracker - Import Results**. Confirm running and pending cloud runs have finished or been cancelled. Turning off a flow alone allows pending runs to finish. [Microsoft flow controls](https://learn.microsoft.com/en-us/power-automate/disable-flow)
+3. **Prevent replay.** Record a Singapore-time cutoff for fresh jobs and discard any pre-cutoff jobs or results still in the queue. Reconcile the bridge mailbox and import Inbox before re-enabling them. If late pre-cutoff messages may still arrive, keep automatic imports paused until a separately approved and tested import guard rejects old job IDs. The current importer can overwrite dates from an outstanding result even after a row has been released. [Scheduled importer](power_automate/agile_import_results_office_script.ts)
+4. **Back up and validate.** Make a SharePoint backup copy and record the live file's current version from **Version history**. Use a separate manual execution with the exact live file selected and its filename as `expectedWorkbookName`. Run **Validate** with `batchNumber = 0`. If any planned record is missing, duplicated, or stale, resolve the conflicts and generate a fresh preview if the expected values have changed. [SharePoint version history](https://support.microsoft.com/en-us/sharepoint/documents-and-library/restore-a-previous-version-of-an-item-or-file-in-sharepoint)
+5. **Apply and reconcile.** Run batches **1 through 10** sequentially using the rehearsed plan. Save each result. Each invocation checks earlier batches against their corrected state and current and later batches against their original state before writing. Stop on any status other than `applied`, any issue, or a timeout. On a timeout, test the last confirmed batch number and the attempted batch number separately in **Validate**. If the attempted batch validates, it was fully applied. If the previous batch count validates, the attempted batch made no changes and can be retried. If neither validates, keep writers paused and reconcile or restore the pre-run version with the workbook owner. Each successful batch commits independently.
+6. **Verify and resume.** Run **Validate** with `batchNumber = 10`, save the final totals, and spot-check the live workbook including the reference ECO. Confirm the permanent timestamp fix has been separately deployed to the bridge worker before allowing new results to write. Restore the import flow and bridge, then resume **Create Lookup Jobs** and the intake flow. Generate fresh jobs for any discarded results and monitor the first import for its new job ID and expected workbook updates. Preserve the backup, JSON plan, and reconciliation output with the approved change record.
+
 ## CRF during Phase 1
 
 The new Power Automate flows do not read or write the CRF workbook. If the CRF

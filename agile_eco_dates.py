@@ -1,9 +1,7 @@
 """Fetch ECO submitted/released dates from Agile Table WSDL.
 
-This script connects to Agile PLM through the Table SOAP service, loads the
-workflow-related table for a given ECO, and looks for workflow statuses named
-"Submitted" and "Released". For each matching status, it returns the
-"local client time" if present.
+This script connects to Agile PLM through the Table SOAP service and derives
+Singapore tracker dates from History transitions or Workflow status exits.
 
 Credentials are read from the shared JSON file in the Scripts root:
 - script_credentials.json
@@ -61,13 +59,13 @@ DEFAULT_TABLE_CANDIDATES = [
     "Workflow Status",
 ]
 
-STATUS_FIELD_CANDIDATES = [
-    "status",
-    "nextstatus",
-    "workflowstatus",
-    "currentstatus",
-    "name",
-]
+WORKFLOW_EXIT_MILESTONES = {
+    "pending": "submitted",
+    "submitted": "ccb",
+    "ccb": "released",
+    "released": "implemented",
+}
+WORKFLOW_APPROVAL_FIELDS = {"reviewer", "signoffuser", "signoffduration", "reqd"}
 
 TIME_FIELD_CANDIDATES = [
     "localclienttime",
@@ -144,7 +142,6 @@ CLEAR_FONT = Font(color="000000", bold=False)
 CENTER_ALIGNMENT = Alignment(horizontal="center", vertical="center")
 DISPLAY_DATE_FORMAT = "DD MMM YYYY"
 DATE_PARSE_FORMATS = (
-    "%Y-%m-%dT%H:%M:%S.%fZ",
     "%d %b %Y %I:%M:%S %p",
     "%d %b %Y %H:%M:%S",
     "%d %b %Y %I:%M %p",
@@ -153,9 +150,8 @@ DATE_PARSE_FORMATS = (
     "%m/%d/%Y %H:%M:%S",
     "%m/%d/%Y %I:%M %p",
     "%m/%d/%Y %H:%M",
-    "%Y-%m-%dT%H:%M:%S",
-    "%Y-%m-%d %H:%M:%S",
 )
+TIMEZONE_SUFFIXES = {"PDT": "-07:00", "PST": "-08:00", "UTC": "+00:00"}
 
 SCRIPT_ROOT = next(
     (parent for parent in APP_DIR.parents if (parent / "script_credentials.py").exists()),
@@ -236,11 +232,16 @@ class SelfTestResult:
 
 
 class AgileEcoClient:
-    def __init__(self, username: str, password: str) -> None:
+    def __init__(
+        self, username: str, password: str, *, request_timeout: Optional[float] = None
+    ) -> None:
         session = Session()
         session.trust_env = False
         session.auth = HTTPBasicAuth(username, password)
         transport = Transport(session=session)
+        if request_timeout is not None:
+            transport.load_timeout = request_timeout
+            transport.operation_timeout = request_timeout
         settings = Settings(strict=False, xml_huge_tree=True)
 
         self.client = Client(AGILE_WSDL, transport=transport, settings=settings)
@@ -562,11 +563,26 @@ def find_first_value(fields: Dict[str, str], candidates: Iterable[str]) -> Optio
 
 
 def parse_datetime(value: str) -> Optional[datetime]:
-    for fmt in DATE_PARSE_FORMATS:
+    value = value.strip()
+    body, separator, suffix = value.rpartition(" ")
+    explicit_offset = TIMEZONE_SUFFIXES.get(suffix.upper())
+    if separator and explicit_offset:
+        value = f"{body} {explicit_offset}"
+    elif value.endswith("Z"):
+        value = f"{value[:-1]}+00:00"
+
+    if value[10:11] in ("T", " "):
         try:
-            return datetime.strptime(value, fmt)
+            return datetime.fromisoformat(value.replace(" +", "+").replace(" -", "-"))
         except ValueError:
-            continue
+            pass
+
+    for fmt in DATE_PARSE_FORMATS:
+        for layout in (fmt, f"{fmt} %z"):
+            try:
+                return datetime.strptime(value, layout)
+            except ValueError:
+                continue
     return None
 
 
@@ -575,26 +591,18 @@ def convert_agile_time_to_singapore(value: str) -> Optional[datetime]:
     if parsed is None:
         return None
 
-    # Agile's "local client time" is business-local Portland time for this workflow,
-    # even when the value is serialized with a trailing "Z".
-    if parsed.tzinfo is not None:
-        parsed = parsed.replace(tzinfo=None)
-
-    portland_time = parsed.replace(tzinfo=PORTLAND_TZ)
-    return portland_time.astimezone(SINGAPORE_TZ)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=PORTLAND_TZ)
+    return parsed.astimezone(SINGAPORE_TZ)
 
 
-def contains_status_name(value: str, status_name: str) -> bool:
-    normalized_value = value.strip().lower()
-    normalized_status = status_name.strip().lower()
-    return normalized_status in normalized_value
-
-
-def format_output_date(value: str) -> str:
-    parsed = convert_agile_time_to_singapore(value)
-    if parsed is None:
-        return value
-    return parsed.strftime("%d %b %Y")
+def normalize_agile_status(value: str) -> str:
+    # Agile can serialize statuses as the numeric ID, internal name, and label.
+    status = normalize_key(value.rsplit(".", 1)[-1]).lstrip("0123456789")
+    for milestone in (*WORKFLOW_EXIT_MILESTONES, "implemented"):
+        if status == milestone * 2:
+            return milestone
+    return status
 
 
 def parse_sheet_date(value: Any) -> Optional[date]:
@@ -1585,66 +1593,96 @@ def build_crf_follow_up_reason(
     return ""
 
 
-def extract_status_dates(
+class AmbiguousEcoDatesError(ValueError):
+    pass
+
+
+def extract_milestone_times(
     rows: List[Dict[str, Any]],
+    table_identifier: str,
     inspect: bool = False,
-) -> tuple[Optional[str], Optional[str]]:
-    submitted_matches: List[tuple[int, str]] = []
-    released_matches: List[tuple[int, str]] = []
+    *,
+    reject_ambiguous: bool = False,
+) -> Dict[str, datetime]:
+    table = normalize_key(table_identifier)
+    milestones: Dict[str, datetime] = {}
 
     for index, row in enumerate(rows, start=1):
         fields = extract_row_fields(row)
         if inspect:
             print(f"Row {index} fields: {fields}")
 
-        explicit_released_date = find_first_value(
-            fields, RELEASED_DATE_FIELD_CANDIDATES
-        )
-        if explicit_released_date:
-            released_matches.append((2, explicit_released_date))
-
         action_value = find_first_value(fields, ACTION_FIELD_CANDIDATES) or ""
         time_value = find_first_value(fields, TIME_FIELD_CANDIDATES)
-        if not time_value:
-            continue
-
-        status_candidates = []
-        for candidate in STATUS_FIELD_CANDIDATES:
-            field_key = normalize_key(candidate)
-            if field_key in fields and fields[field_key]:
-                status_candidates.append(fields[field_key])
-
         is_status_change = "changestatus" in normalize_key(action_value)
-        if is_status_change:
-            details_value = find_first_value(fields, DETAILS_FIELD_CANDIDATES)
-            if details_value:
-                status_candidates.append(details_value)
+        source = table
+        if source not in {"history", "coverpage", "workflow", "workflowstatus"}:
+            # Custom table identifiers can be aliases or numeric IDs.
+            if "nextstatus" in fields:
+                source = "history"
+            elif "workflowstatus" in fields or "statuschangedby" in fields:
+                source = "workflow"
+            elif is_status_change:
+                source = "history"
+            else:
+                source = "coverpage"
 
-        if not status_candidates:
+        if source == "history":
+            if not is_status_change:
+                continue
+            destination = fields.get("nextstatus")
+            if not destination:
+                details = find_first_value(fields, DETAILS_FIELD_CANDIDATES) or ""
+                destination = details.partition("=>")[2]
+            milestone = normalize_agile_status(destination)
+        elif source in {"workflow", "workflowstatus"}:
+            if WORKFLOW_APPROVAL_FIELDS.intersection(fields) or (
+                action_value and not is_status_change
+            ):
+                continue
+            status = find_first_value(fields, ("workflowstatus", "status", "currentstatus", "name"))
+            milestone = WORKFLOW_EXIT_MILESTONES.get(normalize_agile_status(status or ""))
+        else:
+            milestone = "released"
+            time_value = find_first_value(fields, RELEASED_DATE_FIELD_CANDIDATES)
+
+        if not milestone or milestone not in WORKFLOW_EXIT_MILESTONES.values() or not time_value:
             continue
+        timestamp = convert_agile_time_to_singapore(time_value)
+        previous = milestones.get(milestone)
+        if (
+            reject_ambiguous
+            and milestone in ("submitted", "released")
+            and previous is not None
+            and timestamp is not None
+            and previous != timestamp
+        ):
+            raise AmbiguousEcoDatesError(
+                f"{table_identifier} has distinct {milestone} transitions "
+                f"at {previous.isoformat()} and {timestamp.isoformat()}."
+            )
+        if timestamp is not None and (previous is None or timestamp < previous):
+            milestones[milestone] = timestamp
 
-        row_weight = 1 if is_status_change else 0
-
-        if any(contains_status_name(value, "submitted") for value in status_candidates):
-            submitted_matches.append((row_weight, time_value))
-        if any(contains_status_name(value, "released") for value in status_candidates):
-            released_matches.append((row_weight, time_value))
-
-    submitted_date = pick_best_date(submitted_matches)
-    released_date = pick_best_date(released_matches)
-    return submitted_date, released_date
+    return milestones
 
 
-def pick_best_date(values: List[tuple[int, str]]) -> Optional[str]:
-    if not values:
-        return None
-
-    parsed_values = [(weight, parse_datetime(value), value) for weight, value in values]
-    parsed_only = [pair for pair in parsed_values if pair[1] is not None]
-    if parsed_only:
-        parsed_only.sort(key=lambda pair: (-pair[0], pair[1]))
-        return format_output_date(parsed_only[0][2])
-    return values[0][1]
+def extract_status_dates(
+    rows: List[Dict[str, Any]],
+    inspect: bool = False,
+    *,
+    table_identifier: str = "",
+    reject_ambiguous: bool = False,
+) -> tuple[Optional[str], Optional[str]]:
+    milestones = extract_milestone_times(
+        rows, table_identifier, inspect=inspect, reject_ambiguous=reject_ambiguous
+    )
+    submitted = milestones.get("submitted")
+    released = milestones.get("released")
+    return (
+        submitted.strftime("%d %b %Y") if submitted else None,
+        released.strftime("%d %b %Y") if released else None,
+    )
 
 
 def fetch_eco_dates(
@@ -1653,6 +1691,8 @@ def fetch_eco_dates(
     class_identifiers: List[str],
     table_identifiers: List[str],
     inspect: bool,
+    *,
+    reject_ambiguous: bool = False,
 ) -> EcoDates:
     errors: List[str] = []
     submitted_date: Optional[str] = None
@@ -1676,7 +1716,8 @@ def fetch_eco_dates(
                 first_nonempty_source = (class_identifier, table_identifier)
 
             table_submitted_date, table_released_date = extract_status_dates(
-                rows, inspect=inspect
+                rows, inspect=inspect, table_identifier=table_identifier,
+                reject_ambiguous=reject_ambiguous,
             )
             found_date = False
             if submitted_date is None and table_submitted_date:
